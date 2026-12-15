@@ -14,6 +14,11 @@ def cpf_digits(valor: object) -> str:
     return digitos
 
 
+def format_cpf(digits: str) -> str:
+    """CPF no formato guardado pelo Odoo: 000.000.000-00."""
+    return f"{digits[:3]}.{digits[3:6]}.{digits[6:9]}-{digits[9:]}"
+
+
 def mask_cpf(digits: str) -> str:
     return f"***.***.***-{digits[-2:]}"
 
