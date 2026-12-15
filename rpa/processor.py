@@ -2,7 +2,7 @@ import base64
 from dataclasses import dataclass
 
 from rpa.excel_reader import Pessoa
-from rpa.normalize import format_cpf, mask_cpf
+from rpa.normalize import format_cpf, mask_cpf, norm_name
 from rpa.photos import find_photo
 
 
@@ -15,7 +15,8 @@ class Resultado:
 
 
 def process_pessoa(pessoa: Pessoa, photo_index, client, dispositivo_id: int,
-                   zona_id: int, dry_run: bool, apelidos: dict[str, str] | None = None) -> Resultado:
+                   zona_id: int, dry_run: bool, apelidos: dict[str, str] | None = None,
+                   vinculos: dict[str, int] | None = None) -> Resultado:
     """Cadastra uma pessoa em access.user. Nunca levanta: falhas viram status."""
     def res(status: str, detalhe: str = "") -> Resultado:
         return Resultado(mask_cpf(pessoa.cpf) if pessoa.cpf else "", pessoa.nome, status, detalhe)
@@ -25,9 +26,11 @@ def process_pessoa(pessoa: Pessoa, photo_index, client, dispositivo_id: int,
     cpf_fmt = format_cpf(pessoa.cpf)
 
     try:
-        funcionarios = client.call(
-            "hr.employee", "search_read", domain=[["x_cpf", "=", cpf_fmt]], fields=["name"],
-        )
+        dominio = [["x_cpf", "=", cpf_fmt]]
+        fixo = (vinculos or {}).get(norm_name(pessoa.nome))
+        if fixo:  # o id escolhido ainda precisa ter o mesmo CPF
+            dominio.append(["id", "=", fixo])
+        funcionarios = client.call("hr.employee", "search_read", domain=dominio, fields=["name"])
         if not funcionarios:
             return res("funcionario_nao_encontrado")
         if len(funcionarios) > 1:

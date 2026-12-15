@@ -9,6 +9,7 @@ from rpa.odoo_client import OdooClient
 from rpa.photos import index_photos, load_apelidos
 from rpa.processor import process_pessoa
 from rpa.report import ReportWriter
+from rpa.vinculos import load_vinculos
 
 ZONA_PADRAO = "Livre"
 
@@ -20,6 +21,7 @@ def _parse(argv):
     p.add_argument("--situacoes", default="A", help="situações a processar, separadas por vírgula (padrão: A)")
     p.add_argument("--excel", type=Path, help="planilha de pessoas (padrão: a da matriz, em config.py)")
     p.add_argument("--apelidos", default="apelidos.csv", help="CSV nome_excel,pasta com casamentos manuais de foto")
+    p.add_argument("--vinculos", default="vinculos.csv", help="CSV nome_excel,employee_id para CPF com mais de um funcionário")
     p.add_argument("--relatorio-dir", default=".", help="pasta do relatório CSV")
     return p.parse_args(argv)
 
@@ -49,12 +51,13 @@ def main(argv=None, settings=None, client=None) -> int:
         pessoas = pessoas[: args.limit]
     fotos = index_photos(settings.fotos)
     apelidos = load_apelidos(Path(args.apelidos))
+    vinculos = load_vinculos(Path(args.vinculos))
 
     destino = Path(args.relatorio_dir) / f"relatorio_{datetime.now():%Y%m%d_%H%M%S}.csv"
     relatorio = ReportWriter(destino)
     try:
         for pessoa in pessoas:
-            relatorio.write(process_pessoa(pessoa, fotos, client, dispositivo_id, zona_id, args.dry_run, apelidos))
+            relatorio.write(process_pessoa(pessoa, fotos, client, dispositivo_id, zona_id, args.dry_run, apelidos, vinculos))
     finally:
         relatorio.close()
 

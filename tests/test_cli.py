@@ -89,6 +89,18 @@ def test_excel_da_linha_de_comando_substitui_o_padrao(ambiente):
     assert len(_criados(client)) == 1
 
 
+def test_vinculos_resolvem_cpf_duplicado_no_odoo(ambiente):
+    settings, _, funcionarios, tmp = ambiente
+    funcionarios["222.222.222-22"].append({"id": 20, "name": "Bia Duplicada"})
+    (tmp / "vinculos.csv").write_text("nome_excel,employee_id\nBia,20\n", encoding="utf-8")
+    client = OdooComCatalogo(funcionarios)
+
+    cli.main(_args(tmp, "--vinculos", str(tmp / "vinculos.csv")), settings=settings, client=client)
+
+    ids = sorted(c[2]["vals_list"][0]["employee_id"] for c in _criados(client))
+    assert ids == [1, 20]
+
+
 def test_apelidos_resolvem_foto_de_pasta_com_outro_nome(ambiente):
     settings, _, funcionarios, tmp = ambiente
     (settings.fotos / "BIA").rename(settings.fotos / "BIANCA")

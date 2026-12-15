@@ -47,6 +47,27 @@ def test_caminho_feliz_cria_um_cadastro_com_foto_e_dispositivo(fotos):
     }]
 
 
+def test_vinculo_fixo_resolve_cpf_com_dois_funcionarios(fotos):
+    client = FakeOdoo({CPF_FMT: [FUNC, {"id": 8, "name": "Ana Outra"}]})
+
+    resultado = process_pessoa(_ana(), fotos, client, dispositivo_id=1, zona_id=2,
+                               dry_run=False, vinculos={"ANA": 8})
+
+    assert resultado.status == "criado"
+    vals = client.escritas[0][2]["vals_list"][0]
+    assert (vals["employee_id"], vals["name"]) == (8, "Ana Outra")
+
+
+def test_vinculo_fixo_com_id_de_outro_cpf_nao_cria(fotos):
+    client = FakeOdoo({CPF_FMT: [FUNC]})
+
+    resultado = process_pessoa(_ana(), fotos, client, dispositivo_id=1, zona_id=2,
+                               dry_run=False, vinculos={"ANA": 999})
+
+    assert resultado.status == "funcionario_nao_encontrado"
+    assert client.escritas == []
+
+
 def test_dry_run_consulta_mas_nao_grava(fotos):
     client = FakeOdoo({CPF_FMT: [FUNC]})
 

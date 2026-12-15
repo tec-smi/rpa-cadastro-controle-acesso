@@ -16,7 +16,11 @@ class FakeOdoo:
     def call(self, model, method, **kwargs):
         self.chamadas.append((model, method, kwargs))
         if (model, method) == ("hr.employee", "search_read"):
-            return self.funcionarios.get(kwargs["domain"][0][2], [])
+            domain = kwargs["domain"]
+            achados = self.funcionarios.get(domain[0][2], [])
+            for _, _, valor in domain[1:]:  # cláusula extra: ["id", "=", <id>]
+                achados = [f for f in achados if f["id"] == valor]
+            return achados
         if (model, method) == ("access.user", "search_read"):
             eid = kwargs["domain"][0][2]
             return [{"id": 500}] if eid in self.ja_cadastrados else []
