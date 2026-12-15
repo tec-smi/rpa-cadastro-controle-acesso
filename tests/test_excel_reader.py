@@ -38,6 +38,19 @@ def test_read_pessoas_ignora_linha_sem_nome(tmp_path):
     assert [p.nome for p in read_pessoas(caminho)] == ["Ana"]
 
 
+def test_read_pessoas_sem_colunas_chapa_e_situacao_assume_ativo(tmp_path):
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Lista PJ"
+    ws.append(["Nº", "Nome", "CPF", "Departamento", "Observação"])
+    ws.append([1, "Ana", "123.456.789-09", "TI"])  # linha curta, sem observação
+    wb.create_sheet("Por departamento").append(["Departamento", "Qtd. PJ"])
+    caminho = tmp_path / "pj.xlsx"
+    wb.save(caminho)
+
+    assert read_pessoas(caminho) == [Pessoa("Ana", "12345678909", "TI", "", "A")]
+
+
 def test_read_pessoas_localiza_colunas_pelo_cabecalho(tmp_path):
     wb = openpyxl.Workbook()
     ws = wb.active

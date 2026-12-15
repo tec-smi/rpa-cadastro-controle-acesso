@@ -18,6 +18,7 @@ def _parse(argv):
     p.add_argument("--dry-run", action="store_true", help="consulta tudo, mas não grava")
     p.add_argument("--limit", type=int, help="processa só as N primeiras linhas (após o filtro)")
     p.add_argument("--situacoes", default="A", help="situações a processar, separadas por vírgula (padrão: A)")
+    p.add_argument("--excel", type=Path, help="planilha de pessoas (padrão: a da matriz, em config.py)")
     p.add_argument("--apelidos", default="apelidos.csv", help="CSV nome_excel,pasta com casamentos manuais de foto")
     p.add_argument("--relatorio-dir", default=".", help="pasta do relatório CSV")
     return p.parse_args(argv)
@@ -43,7 +44,7 @@ def main(argv=None, settings=None, client=None) -> int:
         return 2
 
     situacoes = {s.strip().upper() for s in args.situacoes.split(",")}
-    pessoas = [p for p in read_pessoas(settings.excel) if p.situacao in situacoes]
+    pessoas = [p for p in read_pessoas(args.excel or settings.excel) if p.situacao in situacoes]
     if args.limit is not None:
         pessoas = pessoas[: args.limit]
     fotos = index_photos(settings.fotos)

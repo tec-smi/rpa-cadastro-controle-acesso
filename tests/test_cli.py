@@ -74,6 +74,21 @@ def test_limit_corta_depois_do_filtro(ambiente):
     assert len(_criados(client)) == 1
 
 
+def test_excel_da_linha_de_comando_substitui_o_padrao(ambiente):
+    settings, _, funcionarios, tmp = ambiente
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.append(["Nº", "Nome", "CPF", "Departamento"])
+    ws.append([1, "Bia", "222.222.222-22", "TI"])
+    outro = tmp / "pj.xlsx"
+    wb.save(outro)
+    client = OdooComCatalogo(funcionarios)
+
+    cli.main(_args(tmp, "--excel", str(outro)), settings=settings, client=client)
+
+    assert len(_criados(client)) == 1
+
+
 def test_apelidos_resolvem_foto_de_pasta_com_outro_nome(ambiente):
     settings, _, funcionarios, tmp = ambiente
     (settings.fotos / "BIA").rename(settings.fotos / "BIANCA")
