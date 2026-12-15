@@ -1,4 +1,4 @@
-from rpa.photos import find_photo, index_photos
+from rpa.photos import find_photo, index_photos, load_apelidos
 
 
 def _foto(raiz, pasta, arquivo):
@@ -33,6 +33,34 @@ def test_find_photo_duas_fotos_na_pasta_e_ambigua(tmp_path):
     _foto(tmp_path, "ANA", "b.jpg")
 
     assert find_photo(index_photos(tmp_path), "Ana") == ("foto_ambigua", None)
+
+
+def test_apelido_aponta_nome_do_excel_para_outra_pasta(tmp_path):
+    esperado = _foto(tmp_path, "ALEXANDER FRANZEN", "a.jpg")
+    indice = index_photos(tmp_path)
+    apelidos = {"ALEXSANDER FRANZEN": "ALEXANDER FRANZEN"}
+
+    assert find_photo(indice, "Alexsander Franzen", apelidos) == ("ok", esperado)
+    assert find_photo(indice, "Alexsander Franzen") == ("sem_foto", None)
+
+
+def test_apelido_para_pasta_inexistente_continua_sem_foto(tmp_path):
+    _foto(tmp_path, "ANA", "a.jpg")
+
+    resultado = find_photo(index_photos(tmp_path), "Bia", {"BIA": "NAO EXISTE"})
+
+    assert resultado == ("sem_foto", None)
+
+
+def test_load_apelidos_le_csv_normalizando_nomes(tmp_path):
+    arquivo = tmp_path / "apelidos.csv"
+    arquivo.write_text("nome_excel,pasta\nMacauly Wender Urbano,Macauly  Wender\n", encoding="utf-8")
+
+    assert load_apelidos(arquivo) == {"MACAULY WENDER URBANO": "MACAULY WENDER"}
+
+
+def test_load_apelidos_sem_arquivo_retorna_vazio(tmp_path):
+    assert load_apelidos(tmp_path / "nao_existe.csv") == {}
 
 
 def test_index_photos_ignora_to_delete_e_arquivos_que_nao_sao_jpg(tmp_path):

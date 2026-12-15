@@ -74,6 +74,27 @@ def test_limit_corta_depois_do_filtro(ambiente):
     assert len(_criados(client)) == 1
 
 
+def test_apelidos_resolvem_foto_de_pasta_com_outro_nome(ambiente):
+    settings, _, funcionarios, tmp = ambiente
+    (settings.fotos / "BIA").rename(settings.fotos / "BIANCA")
+    (tmp / "apelidos.csv").write_text("nome_excel,pasta\nBia,Bianca\n", encoding="utf-8")
+    client = OdooComCatalogo(funcionarios)
+
+    cli.main(_args(tmp, "--apelidos", str(tmp / "apelidos.csv")), settings=settings, client=client)
+
+    assert len(_criados(client)) == 2
+
+
+def test_sem_apelidos_pasta_renomeada_fica_sem_foto(ambiente):
+    settings, _, funcionarios, tmp = ambiente
+    (settings.fotos / "BIA").rename(settings.fotos / "BIANCA")
+    client = OdooComCatalogo(funcionarios)
+
+    cli.main(_args(tmp, "--apelidos", str(tmp / "nao_existe.csv")), settings=settings, client=client)
+
+    assert len(_criados(client)) == 1
+
+
 def test_dry_run_nao_grava_e_gera_relatorio(ambiente):
     settings, _, funcionarios, tmp = ambiente
     client = OdooComCatalogo(funcionarios)

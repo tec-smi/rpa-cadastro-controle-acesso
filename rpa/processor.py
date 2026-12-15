@@ -15,7 +15,7 @@ class Resultado:
 
 
 def process_pessoa(pessoa: Pessoa, photo_index, client, dispositivo_id: int,
-                   zona_id: int, dry_run: bool) -> Resultado:
+                   zona_id: int, dry_run: bool, apelidos: dict[str, str] | None = None) -> Resultado:
     """Cadastra uma pessoa em access.user. Nunca levanta: falhas viram status."""
     def res(status: str, detalhe: str = "") -> Resultado:
         return Resultado(mask_cpf(pessoa.cpf) if pessoa.cpf else "", pessoa.nome, status, detalhe)
@@ -42,7 +42,7 @@ def process_pessoa(pessoa: Pessoa, photo_index, client, dispositivo_id: int,
         if existentes:
             return res("ja_existia")
 
-        status_foto, caminho = find_photo(photo_index, pessoa.nome)
+        status_foto, caminho = find_photo(photo_index, pessoa.nome, apelidos)
         if caminho is None:
             return res(status_foto)
 

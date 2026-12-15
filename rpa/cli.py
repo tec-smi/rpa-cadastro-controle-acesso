@@ -6,7 +6,7 @@ from pathlib import Path
 from rpa import config
 from rpa.excel_reader import read_pessoas
 from rpa.odoo_client import OdooClient
-from rpa.photos import index_photos
+from rpa.photos import index_photos, load_apelidos
 from rpa.processor import process_pessoa
 from rpa.report import ReportWriter
 
@@ -18,6 +18,7 @@ def _parse(argv):
     p.add_argument("--dry-run", action="store_true", help="consulta tudo, mas não grava")
     p.add_argument("--limit", type=int, help="processa só as N primeiras linhas (após o filtro)")
     p.add_argument("--situacoes", default="A", help="situações a processar, separadas por vírgula (padrão: A)")
+    p.add_argument("--apelidos", default="apelidos.csv", help="CSV nome_excel,pasta com casamentos manuais de foto")
     p.add_argument("--relatorio-dir", default=".", help="pasta do relatório CSV")
     return p.parse_args(argv)
 
@@ -46,12 +47,13 @@ def main(argv=None, settings=None, client=None) -> int:
     if args.limit is not None:
         pessoas = pessoas[: args.limit]
     fotos = index_photos(settings.fotos)
+    apelidos = load_apelidos(Path(args.apelidos))
 
     destino = Path(args.relatorio_dir) / f"relatorio_{datetime.now():%Y%m%d_%H%M%S}.csv"
     relatorio = ReportWriter(destino)
     try:
         for pessoa in pessoas:
-            relatorio.write(process_pessoa(pessoa, fotos, client, dispositivo_id, zona_id, args.dry_run))
+            relatorio.write(process_pessoa(pessoa, fotos, client, dispositivo_id, zona_id, args.dry_run, apelidos))
     finally:
         relatorio.close()
 
